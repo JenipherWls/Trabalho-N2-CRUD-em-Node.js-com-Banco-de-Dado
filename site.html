@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Sistema de Produtos</title>
+    <style>
+        body {
+            font-family: Arial;
+            margin: 20px;
+            background: #f5f5f5;
+        }
+        h1 {
+            color: #333;
+        }
+        form {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 0 5px rgba(0,0,0,0.1);
+        }
+        input, button {
+            padding: 8px;
+            margin: 5px 0;
+        }
+        table {
+            width: 100%;
+            background: white;
+            border-collapse: collapse;
+            margin-top: 20px;
+            box-shadow: 0 0 5px rgba(0,0,0,0.1);
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+        }
+        th {
+            background: #eee;
+        }
+        button {
+            cursor: pointer;
+        }
+        .edit-btn {
+            background: #ffc107;
+            border: none;
+            padding: 6px;
+        }
+        .delete-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 6px;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Gerenciamento de Produtos</h1>
+
+<h3>Adicionar / Editar Produto</h3>
+<form id="productForm">
+    <input type="hidden" id="productId">
+
+    <label>Nome:</label><br>
+    <input type="text" id="nome"><br>
+
+    <label>Preço:</label><br>
+    <input type="number" id="preco" step="0.01"><br>
+
+    <label>Categoria:</label><br>
+    <input type="text" id="categoria"><br>
+
+    <button type="submit">Salvar</button>
+</form>
+
+<h3>Lista de Produtos</h3>
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Nome</th>
+            <th>Preço</th>
+            <th>Categoria</th>
+            <th>Ações</th>
+        </tr>
+    </thead>
+    <tbody id="listaProdutos"></tbody>
+</table>
+
+<script>
+const API = "http://localhost:4000/produtos";
+
+// ------------------------------
+// Carregar lista ao iniciar
+// ------------------------------
+async function carregarProdutos() {
+    const res = await fetch(API);
+    const produtos = await res.json();
+
+    const tabela = document.getElementById("listaProdutos");
+    tabela.innerHTML = "";
+
+    produtos.forEach(p => {
+        tabela.innerHTML += `
+            <tr>
+                <td>${p.id}</td>
+                <td>${p.nome}</td>
+                <td>R$ ${p.preco}</td>
+                <td>${p.categoria}</td>
+                <td>
+                    <button class="edit-btn" onclick="editar(${p.id})">Editar</button>
+                    <button class="delete-btn" onclick="deletar(${p.id})">Excluir</button>
+                </td>
+            </tr>
+        `;
+    });
+}
+
+// ------------------------------
+// Adicionar ou atualizar produto
+// ------------------------------
+document.getElementById("productForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const id = document.getElementById("productId").value;
+    const nome = document.getElementById("nome").value;
+    const preco = document.getElementById("preco").value;
+    const categoria = document.getElementById("categoria").value;
+
+    const produto = { nome, preco, categoria };
+
+    // CREATE
+    if (id === "") {
+        await fetch(API, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(produto)
+        });
+    } 
+    // UPDATE
+    else {
+        await fetch(`${API}/${id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(produto)
+        });
+    }
+
+    document.getElementById("productForm").reset();
+    carregarProdutos();
+});
+
+// ------------------------------
+// Editar produto (preenche formulário)
+// ------------------------------
+async function editar(id) {
+    const res = await fetch(`${API}/${id}`);
+    const p = await res.json();
+
+    document.getElementById("productId").value = p.id;
+    document.getElementById("nome").value = p.nome;
+    document.getElementById("preco").value = p.preco;
+    document.getElementById("categoria").value = p.categoria;
+}
+
+// ------------------------------
+// Deletar produto
+// ------------------------------
+async function deletar(id) {
+    if (!confirm("Deseja mesmo excluir?")) return;
+
+    await fetch(`${API}/${id}`, {
+        method: "DELETE"
+    });
+
+    carregarProdutos();
+}
+
+// Inicializa lista
+carregarProdutos();
+</script>
+
+</body>
+</html>
